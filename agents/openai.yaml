@@ -1,0 +1,4 @@
+interface:
+  display_name: "PowerShell Command Guard"
+  short_description: "减少 PowerShell 命令、路径、转义与进程错误"
+  default_prompt: "Use $powershell-command-guard to execute this Windows PowerShell task reliably."
