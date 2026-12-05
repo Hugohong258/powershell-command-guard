@@ -11,26 +11,13 @@ PowerShell Command Guard gives Codex a small set of high-value rules for executi
 
 PowerShell Command Guard 为 Codex 提供一组精简、可复用的 PowerShell 执行规则。它不会替代 PowerShell 知识，而是约束最容易出错的部分，并要求用真实的退出码、进程状态、日志或产物验证结果。
 
-## Why PowerShell Command Guard?
+## When the guard applies
 
-- Correct handling of Windows paths and quoted executable names.
-- Clear separation between PowerShell cmdlet failures and native process exit codes.
-- Safer computed-path and recursive file operations.
-- Reliable verification for applications that detach after launch.
-- Unity-specific guidance loaded only for Unity tasks.
-- Progressive disclosure: the core skill stays small to reduce token use.
+- Run routine, authorized reads such as `git status` directly. A space in a correctly quoted fixed path alone needs no extra checks.
+- Use the guard for fragile arguments, multiline text, computed paths, moves, deletions, launch failures and detached processes. Choose what will demonstrate success before running the command.
+- Pause a mutation when its scope, link traversal, replacement or authorization is unclear. Check the actual GUI process or output after a detached launch. Load the [Unity guide](references/unity.md) only for Unity work. Redact credentials from diagnostics.
 
-## Repository layout
-
-```text
-powershell-command-guard/
-├── SKILL.md                         # Compact entry point loaded by Codex
-├── agents/openai.yaml              # UI metadata and default invocation
-├── references/powershell-patterns.md
-├── references/unity.md             # Loaded only for Unity work
-├── README.md
-└── LICENSE
-```
+See the [skill entry point](SKILL.md) and [PowerShell examples](references/powershell-patterns.md).
 
 ## Installation
 
@@ -55,7 +42,7 @@ Do not nest the repository as `powershell-command-guard/powershell-command-guard
 
 ## Usage
 
-PowerShell Command Guard supports automatic discovery when a task runs PowerShell on Windows. You can also invoke it explicitly:
+PowerShell Command Guard can be invoked by name for a Windows PowerShell task:
 
 ```text
 Use $powershell-command-guard to run the Unity verification command and diagnose any failure.
@@ -65,28 +52,18 @@ Use $powershell-command-guard to run the Unity verification command and diagnose
 用 $powershell-command-guard 安全地移动这些文件，并验证目标路径和执行结果。
 ```
 
-## Core behavior
+## Regression checks
 
-| Risk | Command Guard guidance |
-| --- | --- |
-| Executable path contains spaces | Use `& 'C:\Program Files\…\tool.exe'` |
-| Arguments contain spaces | Pass a PowerShell argument array |
-| Literal path contains `[` or `*` | Use `-LiteralPath` |
-| Cmdlet failure is non-terminating | Use `-ErrorAction Stop` when required |
-| Native command fails | Check the returned exit code immediately |
-| GUI launcher returns early | Verify the real process, log, or artifact |
-| Recursive deletion or move | Resolve and validate the absolute target first |
-| Unity batch mode | Check duplicate editors and inspect the Unity log |
+The examples stop dependent work after a failed write, preserve the original launch error when a program is missing, and return a native program's exit code even when PowerShell 7 converts nonzero exits into errors. Multiline input keeps its UTF-8 bytes and final newlines.
 
-## Design principles
+Run from the repository root on Windows. The regression script uses temporary files and the installed PowerShell hosts.
 
-1. **Compact by default.** Only broadly useful rules live in `SKILL.md`.
-2. **Progressive disclosure.** Detailed patterns and Unity guidance are read only when relevant.
-3. **Verify, don't assume.** A launched process is not necessarily a completed task.
-4. **Correct the cause.** An identical failed command is never repeated blindly.
-5. **Preserve scope.** The skill improves command execution without expanding the user's requested operation.
+```powershell
+powershell.exe -NoProfile -File .\tests\regression.ps1
+pwsh.exe -NoProfile -File .\tests\regression.ps1
+```
 
-## Validation
+Harmless sample results: **9/9** on Windows PowerShell 5.1 and **10/10** on PowerShell 7.6.9. The extra case exercises the native error preference. The suite checks received arguments, file bytes, exit status and stderr. GUI completion, Unity execution and skill loading in a fresh Codex chat were outside this runtime test.
 
 Before publishing a change:
 
